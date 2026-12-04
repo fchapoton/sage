@@ -1,8 +1,8 @@
 r"""
 Laurent Phenomenon Algebra Seeds
 
-This class implements seeds and their mutations for Lam and Pylyavskyy's *Laurent
-phenomenon algebras* (LP algebras).
+This class implements seeds and their mutations for
+Lam and Pylyavskyy's *Laurent phenomenon algebras* (LP algebras).
 
 Fixing a unique factorization domain `A`, a pair `(\mathbf{x}, \mathbf{f})` is
 said to be an *LP seed* if `\mathbf{x}=\{x_1, ..., x_n\}` is a transcendence
@@ -29,6 +29,7 @@ AUTHORS:
 #                  https://www.gnu.org/licenses/
 # ****************************************************************************
 from copy import copy
+from itertools import combinations
 
 from sage.arith.misc import gcd
 from sage.graphs.graph import Graph
@@ -69,7 +70,8 @@ class LPASeed(SageObject):
 
         sage: x1, x2 = SR.var('x1,x2')
         sage: S = LPASeed({x1: 1 + x2, x2: 1 + x1}); S
-        A seed with cluster variables [x1, x2] and exchange polynomials [x2 + 1, x1 + 1]
+        A seed with cluster variables [x1, x2] and
+        exchange polynomials [x2 + 1, x1 + 1]
 
     We add some coefficients to get the generic linear LP algebra in three
     variables::
@@ -77,7 +79,8 @@ class LPASeed(SageObject):
         sage: V = var('x1,x2,x3,a0,a2,a3,b0,b1,b3,c0,c1,c2')
         sage: S = LPASeed({x1: a0 + a2*x2 + a3*x3, x2: b0 + b1*x1 + b3*x3, x3: c0 + c1*x1 + c2*x2}, coefficients=[a0,a2,a3,b0,b1,b3,c0,c1,c2],base_ring=ZZ)
         sage: S
-        A seed with cluster variables [x1, x2, x3] and exchange polynomials [x3*a3 + x2*a2 + a0, x3*b3 + x1*b1 + b0, x2*c2 + x1*c1 + c0]
+        A seed with cluster variables [x1, x2, x3] and exchange
+        polynomials [x3*a3 + x2*a2 + a0, x3*b3 + x1*b1 + b0, x2*c2 + x1*c1 + c0]
 
     More complicated polynomials are allowed, as long as they are
     irreducible::
@@ -85,7 +88,8 @@ class LPASeed(SageObject):
         sage: x1, x2, x3 = var('x1,x2,x3')
         sage: S = LPASeed({x1: 1 + x2*x3^2 + 4*x3^3, x2: 2 - x1^2, x3: 4 + x1^3*x2^2 - 3*x1})
         sage: S
-        A seed with cluster variables [x1, x2, x3] and exchange polynomials [x2*x3^2 + 4*x3^3 + 1, -x1^2 + 2, x1^3*x2^2 - 3*x1 + 4]
+        A seed with cluster variables [x1, x2, x3] and exchange
+        polynomials [x2*x3^2 + 4*x3^3 + 1, -x1^2 + 2, x1^3*x2^2 - 3*x1 + 4]
 
     Nonirreducible polynomials will raise an exception::
 
@@ -99,7 +103,8 @@ class LPASeed(SageObject):
 
         sage: x1, x2 = var('x1,x2')
         sage: S = LPASeed({x1: 1 + x2, x2: 1 + x1}, base_ring=QQ); S
-        A seed with cluster variables [x1, x2] and exchange polynomials [x2 + 1, x1 + 1]
+        A seed with cluster variables [x1, x2] and exchange
+        polynomials [x2 + 1, x1 + 1]
     """
     def __init__(self, data, coefficients=(), base_ring=ZZ) -> None:
         r"""
@@ -141,7 +146,8 @@ class LPASeed(SageObject):
                 # add the variables that are not already names
                 coefficients += tuple(name_poly_vars.difference(set(names)))
 
-        coefficients = tuple(set(coefficients))  # coefficients are immutable and have no repeats
+        # coefficients are immutable and have no repeats
+        coefficients = tuple(set(coefficients))
         exchange_polys = list(data.values())
 
         self._names = names
@@ -206,7 +212,8 @@ class LPASeed(SageObject):
             ValueError: (LP2) fail: exchange polynomial is zero
 
             sage: LPASeed({x1: 1 + 2*x2, x2: 3 + 4*x1})
-            A seed with cluster variables [x1, x2] and exchange polynomials [2*x2 + 1, 4*x1 + 3]
+            A seed with cluster variables [x1, x2] and exchange
+            polynomials [2*x2 + 1, 4*x1 + 3]
         """
         # (LP1) check polynomials do not depend on their cluster variable
 
@@ -319,9 +326,11 @@ class LPASeed(SageObject):
             sage: V = var('x1,x2,a0,a2,b0,b1')
             sage: S = LPASeed({x1: a0 + a2*x2, x2: b0 + b1*x1}, coefficients=[a0,a2,b0,b1])
             sage: S
-            A seed with cluster variables [x1, x2] and exchange polynomials [x2*a2 + a0, x1*b1 + b0]
+            A seed with cluster variables [x1, x2] and exchange
+            polynomials [x2*a2 + a0, x1*b1 + b0]
             sage: S.mutate(0, inplace=True)
-            A seed with cluster variables [(x2*a2 + a0)/x1, x2] and exchange polynomials [x2*a2 + a0, x1*b0 + b1*a0]
+            A seed with cluster variables [(x2*a2 + a0)/x1, x2] and exchange
+            polynomials [x2*a2 + a0, x1*b0 + b1*a0]
 
         Mutating at the same index is an involution::
 
@@ -376,12 +385,13 @@ class LPASeed(SageObject):
                 # CANCELLATION:
                 G_factors = list(G.factor())
                 cluster_gens = [self._polynomial_ring(v) for v in self._names]
-                H = self._polynomial_ring.one()  # this will be G with all common factors with h removed
-                for fac in G_factors:
-                    if fac[0] in cluster_gens:
+                # H below will be G with all common factors with h removed
+                H = self._polynomial_ring.one()
+                for fac0, fac1 in G_factors:
+                    if fac0 in cluster_gens:
                         continue
-                    if gcd(self._ambient_field(h).numerator(), fac[0]) == 1:
-                        H = H * (fac[0])**(fac[1])
+                    if gcd(self._ambient_field(h).numerator(), fac0) == 1:
+                        H = H * fac0**fac1
 
                 # NORMALISATION:
                 self._exchange_polys[j] = H.numerator()
@@ -487,7 +497,8 @@ class LPASeed(SageObject):
             sage: x1, x2 = SR.var('x1,x2')
             sage: S = LPASeed({x1: 1 + x2 + x2^2, x2: 1 + x1 + x1^2})
             sage: t = S.mutation_class_iter(depth=15,algorithm='DFS')
-            sage: for seed in t: print(seed.cluster()[0].denominator()) # long time
+            sage: for seed in t:           # long time
+            ....:     print(seed.cluster()[0].denominator())
             1
             x1
             1
@@ -889,7 +900,8 @@ class LPASeed(SageObject):
             [(x1 + x2 + 1)/(x1*x2), (x2 + 1)/x1, (x1 + 1)/x2, x2, x1]
             sage: S = LPASeed({x1: 1 + x2 + x3, x2: 1 + x1 + x3, x3: 1 + x1 + x2})
             sage: S.variable_class()
-            [(x1 + x2 + x3 + 1)/(x1*x2*x3), (x2 + x3 + 1)/x1, (x1 + x3 + 1)/x2, (x1 + x2 + 1)/x3, x3, x2, x1]
+            [(x1 + x2 + x3 + 1)/(x1*x2*x3), (x2 + x3 + 1)/x1,
+             (x1 + x3 + 1)/x2, (x1 + x2 + 1)/x3, x3, x2, x1]
         """
         return sorted(self.variable_class_iter(depth=depth))
 
@@ -983,7 +995,8 @@ class LPASeed(SageObject):
         A rank three example::
 
             sage: x1, x2, x3 = var('x1, x2, x3')
-            sage: LPASeed({x1: 1 + x2 + x3, x2: 1 + x1 + x3, x3: 1 + x1 + x2}).exchange_graph()
+            sage: S = LPASeed({x1: 1 + x2 + x3, x2: 1 + x1 + x3, x3: 1 + x1 + x2})
+            sage: S.exchange_graph()
             Graph on 10 vertices
 
         .. PLOT::
@@ -1025,7 +1038,8 @@ class LPASeed(SageObject):
             sage: x1, x2 = var('x1, x2')
             sage: S = LPASeed({x1: 1 + x2, x2: 1 + x1})
             sage: S.mutate(0)
-            A seed with cluster variables [(x2 + 1)/x1, x2] and exchange polynomials [x2 + 1, x1 + 1]
+            A seed with cluster variables [(x2 + 1)/x1, x2] and exchange
+            polynomials [x2 + 1, x1 + 1]
             sage: S.cluster()
             [(x2 + 1)/x1, x2]
         """
@@ -1042,7 +1056,8 @@ class LPASeed(SageObject):
             sage: x1, x2 = var('x1, x2')
             sage: S = LPASeed({x1: 3 + 4*x2, x2: 5 + 6*x1})
             sage: S.mutate(0)
-            A seed with cluster variables [(4*x2 + 3)/x1, x2] and exchange polynomials [4*x2 + 3, 5*x1 + 18]
+            A seed with cluster variables [(4*x2 + 3)/x1, x2] and exchange
+            polynomials [4*x2 + 3, 5*x1 + 18]
             sage: S.exchange_polys()
             [4*x2 + 3, 5*x1 + 18]
         """
@@ -1073,7 +1088,8 @@ class LPASeed(SageObject):
         The rank is the number of cluster variables in the seed::
 
             sage: x1, x2, x3, x4 = var('x1,x2,x3,x4')
-            sage: LPASeed({x1: 1 + x2, x2: 1 + x1, x3: 1 + x4, x4: 1 + x1}).rank()
+            sage: S = LPASeed({x1: 1 + x2, x2: 1 + x1, x3: 1 + x4, x4: 1 + x1})
+            sage: S.rank()
             4
         """
         return self._rank
@@ -1172,7 +1188,8 @@ class LPASeed(SageObject):
             sage: S = LPASeed({x1: 1 + x2, x2: 1 + x1})
             sage: T1 = S.__copy__()
             sage: T1.mutate(0, inplace=True)
-            A seed with cluster variables [(x2 + 1)/x1, x2] and exchange polynomials [x2 + 1, x1 + 1]
+            A seed with cluster variables [(x2 + 1)/x1, x2] and exchange
+            polynomials [x2 + 1, x1 + 1]
             sage: T2 = S.mutate(0, inplace=False)
             sage: T1 == T2
             True
@@ -1187,7 +1204,8 @@ class LPASeed(SageObject):
 
             sage: x1, x2 = var('x1, x2')
             sage: print(LPASeed({x1: 1 + x2, x2: 1 + x1}))
-            A seed with cluster variables [x1, x2] and exchange polynomials [x2 + 1, x1 + 1]
+            A seed with cluster variables [x1, x2] and exchange
+            polynomials [x2 + 1, x1 + 1]
         """
         return (f"A seed with cluster variables {self.cluster()}"
                 f" and exchange polynomials {self.exchange_polys()}")
@@ -1204,9 +1222,11 @@ class LPASeed(SageObject):
             sage: S = LPASeed({x1: 1 + x2, x2: 1 + x1})
             sage: T = LPASeed(S)
             sage: S.mutate([0,1,0])
-            A seed with cluster variables [(x1 + 1)/x2, (x1 + x2 + 1)/(x1*x2)] and exchange polynomials [x2 + 1, x1 + 1]
+            A seed with cluster variables [(x1 + 1)/x2, (x1 + x2 + 1)/(x1*x2)]
+            and exchange polynomials [x2 + 1, x1 + 1]
             sage: T.mutate([1,0])
-            A seed with cluster variables [(x1 + x2 + 1)/(x1*x2), (x1 + 1)/x2] and exchange polynomials [x2 + 1, x1 + 1]
+            A seed with cluster variables [(x1 + x2 + 1)/(x1*x2), (x1 + 1)/x2]
+            and exchange polynomials [x2 + 1, x1 + 1]
             sage: hash(S) == hash(T)
             True
             sage: S == T
@@ -1258,7 +1278,8 @@ class LPASeed(SageObject):
 
     def are_laurent_polys_trivial(self) -> bool:
         r"""
-        Return whether this seed has Laurent polynomials with nontrivial denominators.
+        Return whether this seed has Laurent polynomials
+        with nontrivial denominators.
 
         TESTS::
 
@@ -1271,10 +1292,17 @@ class LPASeed(SageObject):
 
     def is_mutation_infinite(self, give_reason=True) -> bool:
         r"""
-        Perform some heuristic checks on the mutation class of this seed to work out if it is mutation infinite or not.
+        Perform some heuristic checks on the mutation class of this seed
+        to determine whether it is mutation infinite or not.
 
-        Completely probabilistic and may false positive; do not use in research setting.
-        Warning: This could take a long time for some seeds!
+        .. WARNING::
+
+            This uses a probabilistic algorithm that may give
+            a false positive.
+
+        .. NOTE::
+
+            This could take a long time for some seeds!
 
         TESTS::
 
@@ -1284,7 +1312,10 @@ class LPASeed(SageObject):
             Mutation finite, has 5 seeds in mutation class
             False
         """
-        MAX_DEGREE = 20  # when to decide a seed mutation class is too large based on degrees of exchange polynomials
+        # when to decide a seed mutation class is too large
+        # based on degrees of exchange polynomials
+        MAX_DEGREE = 20
+
         counter = 0
         for seed in self.mutation_class_iter():
             counter += 1
@@ -1314,7 +1345,8 @@ class LPASeed(SageObject):
 
     def passes_rank_two_check(self) -> bool:
         r"""
-        Check that, when restricting to any two variables, that the product of the degrees is strictly less than 4.
+        Check that, when restricting to any two variables,
+        the product of the degrees is strictly less than 4.
 
         TESTS::
 
@@ -1323,19 +1355,16 @@ class LPASeed(SageObject):
             sage: S.passes_rank_two_check()
             True
         """
-        N = self.rank()
         polys = self.exchange_polys()
+        names = [self._polynomial_ring(v) for v in self._names]
 
-        for i in range(N):
-            for j in range(i, N):
-                if polys[i].degree(self._polynomial_ring(self._names[j])) * polys[j].degree(self._polynomial_ring(self._names[i])) >= 4:
-                    return False
-
-        return True
+        return all(polys[i].degree(names[j]) * polys[j].degree(names[i]) < 4
+                   for i, j in combinations(range(self.rank()), 2))
 
     def get_laurent_poly_denominators(self) -> list:
         r"""
-        Return a list containing the denominators of the Laurent polynomials for this seed.
+        Return a list containing the denominators of the Laurent polynomials
+        for this seed.
 
         TESTS::
 
@@ -1347,7 +1376,7 @@ class LPASeed(SageObject):
         return [poly.denominator() for poly in self.laurent_polys()]
 
     @staticmethod
-    def create_generic_seed(vars, polys):
+    def create_generic_seed(varis, polys):
         """
         Return a generic seed with given variables and polynomials.
 
@@ -1370,7 +1399,7 @@ class LPASeed(SageObject):
                 new_poly += new_coeffs[j] * M[j]
             polys[i] = new_poly
 
-        return LPASeed(dict(zip(vars, polys)), coefficients=coefficients)
+        return LPASeed(dict(zip(varis, polys)), coefficients=coefficients)
 
 
 def _remove_repeat_indices(L) -> list:
@@ -1390,7 +1419,9 @@ def _remove_repeat_indices(L) -> list:
         sage: V = var('x1, x2, x3, x4, x5')
         sage: S = LPASeed({x1:x2+x3,x2:x1+x4,x3:x1+x2,x4:x1+x3,x5:x1+x4})
         sage: S.mutate([0,1,1,3,2,4,4,2,3])
-        A seed with cluster variables [(x2 + x3)/x1, x2, x3, x4, x5] and exchange polynomials [x2 + x3, x1*x4 + x3, x1 + 1, x1*x3 + x2 + x3, x1*x4 + x2 + x3]
+        A seed with cluster variables [(x2 + x3)/x1, x2, x3, x4, x5] and
+        exchange polynomials [x2 + x3, x1*x4 + x3, x1 + 1,
+        x1*x3 + x2 + x3, x1*x4 + x2 + x3]
         sage: S.mutation_sequence()
         [0]
     """
