@@ -27,6 +27,7 @@ from sage.rings.abc import ComplexField, RealField
 from sage.rings.fast_arith import arith_int, arith_llong, prime_range
 from sage.rings.integer import GCD_list, Integer
 from sage.rings.integer_ring import ZZ
+from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
 from sage.rings.rational import Rational
 from sage.rings.rational_field import QQ
 from sage.structure.coerce import py_scalar_to_element
@@ -191,7 +192,7 @@ def algebraic_dependency(z, degree, known_bits=None,
     if proof and not height_bound:
         raise ValueError("height_bound must be given for proof=True")
 
-    R = ZZ['x']
+    R = PolynomialRing(ZZ, 'x')
     x = R.gen()
 
     z = py_scalar_to_element(z)
